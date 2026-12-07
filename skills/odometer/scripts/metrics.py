@@ -33,6 +33,74 @@ def is_bot(login):
     return not login or login.endswith("[bot]") or login in BOTS
 
 
+STEPS = {
+    "subagents": ["Send side tasks (research, review, lookups) to a fresh agent with a short brief: goal, files, constraints, expected output.",
+                  "Use a fork only when the task needs the conversation so far.",
+                  "Give each long-running named agent one deliverable and a clear stop condition."],
+    "size": ["Plan a change as a stack before coding: schema, backend, UI and tests as separate PRs.",
+             "Keep a PR to about 500 changed lines unless the rest is generated code.",
+             "Run the full local checks before opening, so CI fixes do not arrive as extra commits."],
+    "checkins": ["Turn on notifications for finished turns.",
+                 "Ask the agent to report CI, review and merge events as they happen.",
+                 "Add a status line that shows the current task and its state."],
+    "sessions": ["Start a new session for each ticket or PR stack.",
+                 "Hand over with a short written summary instead of carrying the whole history.",
+                 "Move standing rules into project instructions so a new session starts ready."],
+    "review": ["Hold PRs that touch auth, billing or data migrations for an approval before merge.",
+               "Keep an independent review pass before the PR opens.",
+               "Check approval lag again on the next run."],
+    "parallel": ["Keep a short queue of ready tasks.",
+                 "Start the next task in a separate worktree or session while CI runs.",
+                 "Let a background watcher tell you when the first task needs you."],
+    "corrections": ["Write constraints and acceptance criteria in the first prompt.",
+                    "Ask for a short plan before code on unclear tasks.",
+                    "Save corrections you repeat as project rules."],
+    "tools": ["Allow-list the read-only commands you keep approving.",
+              "Fix or wrap the commands that fail most often.",
+              "Read the denied calls for steps that need a different approach."],
+}
+
+
+def plan(findings, k, subagents, size, top_sessions, rows, total, q):
+    money = lambda v: f"${v:,.0f}"
+    fk = next((x for x in subagents if x["kind"] == "fork"), None)
+    gp = next((x for x in subagents if x["kind"] == "general-purpose"), None)
+    big, small = size[3], size[0]
+    for f in findings:
+        f["steps"] = STEPS.get(f["id"], [])
+        i = f["id"]
+        if i == "subagents":
+            save = fk["agents"] * (fk["cost_per_agent"] - gp["cost_per_agent"]) if fk and gp and fk["cost_per_agent"] > gp["cost_per_agent"] else None
+            f["impact"] = f"Up to {money(save)} in this window if fork runs had cost what a fresh agent costs." if save else f"Subagents spent {money(k['cost_subagents'])} in this window."
+            f["target"] = f"Subagent share under {max(30, round(k['subagent_share'] * 100) - 15)}%"
+        elif i == "size":
+            avoid = big["prs"] * max(0, (big["fix_commits_p50"] or 0) - (small["fix_commits_p50"] or 0))
+            f["impact"] = f"About {avoid:,.0f} fix commits and their CI runs across {big['prs']} large PRs."
+            f["target"] = f"Fewer than {max(1, big['prs'] // 2)} merged PRs over 2,000 lines"
+        elif i == "checkins":
+            f["impact"] = f"{k['checkins']} prompts you would not need to type."
+            f["target"] = "Check-ins under 5% of prompts"
+        elif i == "sessions":
+            top = top_sessions[0]["cost"] / total if total else 0
+            f["impact"] = f"The largest session alone was {top:.0%} of spend; every turn there re-reads its whole history."
+            f["target"] = "No single session over 15% of spend"
+        elif i == "review":
+            f["impact"] = f"{sum(r['approved_after'] for r in rows)} PRs reached the default branch before a person approved them."
+            f["target"] = "As many approvals before merge as after"
+        elif i == "parallel":
+            f["impact"] = f"{k['runs_over_30m']} turns over 30 minutes when a second task could run."
+            f["target"] = "A second task running during long turns"
+        elif i == "corrections":
+            f["impact"] = f"{k['corrections']} prompts spent steering."
+            f["target"] = "Corrections under 10% of prompts"
+        elif i == "tools":
+            f["impact"] = f"{k['denials']} denied calls and {k['tool_error_rate']:.1%} failing calls slow every session."
+            f["target"] = "Tool error rate under 5% and denials halved"
+        else:
+            f.setdefault("impact", "")
+            f.setdefault("target", "")
+
+
 def model_cost(S):
     c = collections.Counter()
     for s in S:
@@ -267,7 +335,11 @@ def main():
             finding=f"{kpis['tool_error_rate']:.1%} of tool calls returned an error and {kpis['denials']} were denied.",
             action="Allow-list the safe commands you approve again and again, and fix the commands that keep failing."))
 
-    out = dict(window=dict(since=raw["since"], until=raw["until"], tz=str(TZ)), kpis=kpis, repos=repos, size=size,
+    plan(findings, kpis, subagents, size, top_sessions, rows, total, q)
+    s_local = dt.datetime.fromisoformat(raw["since"]).astimezone(TZ)
+    u_local = dt.datetime.fromisoformat(raw["until"]).astimezone(TZ)
+    label = f"{s_local:%b} {s_local.day} to {u_local:%b} {u_local.day}, {u_local.year}"
+    out = dict(window=dict(since=raw["since"], until=raw["until"], tz=str(TZ), label=label), kpis=kpis, repos=repos, size=size,
                subagents=subagents, daily=daily, hours=hours, findings=findings,
                top_prs=[dict(pr=r["key"].split("/")[-1], url=r["url"], title=r["title"], cost=r["cost"], lines=r["additions"],
                              fix_commits=r["fix_commits"], merge_h=r["merge_h"], prompts=r["prompts"]) for r in top_prs],

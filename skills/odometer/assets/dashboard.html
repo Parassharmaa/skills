@@ -1,0 +1,312 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.cm { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.cm-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.cm-lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 68ch; }
+.cm-lede b, .cm-act b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+.cm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.cm-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+.cm-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cm-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; min-height: 1.15em; }
+.cm-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.cm-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.cm-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); max-width: 72ch; }
+.cm-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-md); }
+.cm-act { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.cm-act h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.cm-act p { margin: 0; font-size: var(--cds-font-size-body); color: var(--color-fg-muted); line-height: 1.5; }
+.cm-act .cm-do { color: var(--color-fg); }
+.cm-act .cm-impact { color: var(--color-fg); font-size: var(--cds-font-size-caption); }
+.cm-act .cm-impact span { color: var(--color-fg-muted); }
+.cm-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
+.cm-chart { position: relative; min-height: 220px; width: 100%; }
+.cm-chart svg { display: block; width: 100%; overflow: visible; }
+.cm-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.cm-chart .domain, .cm-chart .tick line { stroke: var(--cds-chart-axis); }
+.cm-chart .grid line { stroke: var(--cds-chart-grid); }
+.cm-chart .grid .domain { display: none; }
+.cm-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 2; }
+.cm-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.cm-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.cm-table th, .cm-table td { text-align: right; padding: var(--cds-pad-sm) var(--cds-pad-md); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.cm-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); }
+.cm-table th:first-child, .cm-table td:first-child { text-align: left; }
+.cm-table th.cm-left { text-align: left; }
+.cm-table td.cm-wrap { white-space: pre-line; min-width: 220px; text-align: left; }
+.cm-table tbody tr:last-child td { border-bottom: none; }
+.cm-fail { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.cm details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.cm details summary { cursor: pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+.cm details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--cds-gap-xs); max-width: 80ch; }
+</style>
+
+<div class="cm">
+  <header id="summary">
+    <h1 class="cm-title">Coding agent delivery metrics</h1>
+    <p class="cm-lede"><span data-draw="k-window_label" data-source="kpis" data-field="window_label" data-row="0" class="dash-skeleton">—</span>: <b data-draw="k-prs_merged" data-source="kpis" data-field="prs_merged" data-row="0" class="dash-skeleton">—</b> PRs merged for about <b data-draw="k-cost_total" data-source="kpis" data-field="cost_total" data-row="0" class="dash-skeleton">—</b> of API-equivalent usage, <b data-draw="k-cost_per_merged_pr" data-source="kpis" data-field="cost_per_merged_pr" data-row="0" class="dash-skeleton">—</b> per merged PR. Subagents spent <b data-draw="k-subagent_share" data-source="kpis" data-field="subagent_share" data-row="0" class="dash-skeleton">—</b> of it.</p>
+  </header>
+
+  <section class="cm-cards" id="headline">
+    <div class="cm-card"><span class="cm-label">PRs merged</span><span class="cm-big dash-skeleton" data-draw="k-prs_merged" data-source="kpis" data-field="prs_merged" data-row="0">—</span><span class="cm-sub">of <span data-draw="k-prs_opened" data-source="kpis" data-field="prs_opened" data-row="0">—</span> opened, <span data-draw="k-prs_linked" data-source="kpis" data-field="prs_linked" data-row="0">—</span> traced to a session</span></div>
+    <div class="cm-card"><span class="cm-label">API-equivalent cost</span><span class="cm-big dash-skeleton" data-draw="k-cost_total" data-source="kpis" data-field="cost_total" data-row="0">—</span><span class="cm-sub"><span data-draw="k-tokens_billion" data-source="kpis" data-field="tokens_billion" data-row="0">—</span> B tokens</span></div>
+    <div class="cm-card"><span class="cm-label">Cost per merged PR</span><span class="cm-big dash-skeleton" data-draw="k-cost_per_merged_pr" data-source="kpis" data-field="cost_per_merged_pr" data-row="0">—</span><span class="cm-sub">mean, PRs traced to a session</span></div>
+    <div class="cm-card"><span class="cm-label">Your prompts</span><span class="cm-big dash-skeleton" data-draw="k-prompts" data-source="kpis" data-field="prompts" data-row="0">—</span><span class="cm-sub">across <span data-draw="k-sessions" data-source="kpis" data-field="sessions" data-row="0">—</span> sessions, <span data-draw="k-active_hours" data-source="kpis" data-field="active_hours" data-row="0">—</span> agent-active hours</span></div>
+    <div class="cm-card"><span class="cm-label">Agent time per prompt</span><span class="cm-big dash-skeleton" data-draw="k-agent_min_p50" data-source="kpis" data-field="agent_min_p50" data-row="0">—</span><span class="cm-sub">median; 90th percentile <span data-draw="k-agent_min_p90" data-source="kpis" data-field="agent_min_p90" data-row="0">—</span></span></div>
+    <div class="cm-card"><span class="cm-label">Your reply time</span><span class="cm-big dash-skeleton" data-draw="k-reply_min_p50" data-source="kpis" data-field="reply_min_p50" data-row="0">—</span><span class="cm-sub">median after the agent stops; 90th <span data-draw="k-reply_min_p90" data-source="kpis" data-field="reply_min_p90" data-row="0">—</span></span></div>
+  </section>
+
+  <section id="actions">
+    <h2 class="cm-h2">What to change</h2>
+    <p class="cm-note">Each card is one pattern in the logs, what it costs, and the change it suggests.</p>
+    <div class="cm-acts" data-draw="findings" data-source="findings"></div>
+  </section>
+
+  <section id="plan">
+    <h2 class="cm-h2">Action plan</h2>
+    <p class="cm-note">Concrete steps for each finding, with the number to check on the next run.</p>
+    <div class="cm-tablewrap">
+      <table class="cm-table" data-source="actions" data-row-key="n">
+        <thead><tr><th data-field="n">#</th><th data-field="area" class="cm-left">Area</th><th data-field="steps" class="cm-left">Steps</th><th data-field="target" class="cm-left">Check next run</th></tr></thead>
+        <tbody data-draw="tb-actions"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cm-grid2" id="daily">
+    <div>
+      <h2 class="cm-h2">Daily spend</h2>
+      <p class="cm-note">API-equivalent cost per day, main sessions plus subagents.</p>
+      <div class="cm-chart" data-draw="ch-cost" data-source="daily"></div>
+    </div>
+    <div>
+      <h2 class="cm-h2">PRs merged per day</h2>
+      <p class="cm-note">Across every repo, by merge day.</p>
+      <div class="cm-chart" data-draw="ch-merged" data-source="daily"></div>
+    </div>
+  </section>
+
+  <section id="repos">
+    <h2 class="cm-h2">By repo</h2>
+    <p class="cm-note">Prompt to PR is from the first prompt after the previous PR in that session to the PR opening. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>
+    <div class="cm-tablewrap">
+      <table class="cm-table" data-source="repos" data-row-key="repo">
+        <thead><tr><th data-field="repo">Repo</th><th data-field="merged">Merged</th><th data-field="merge_p50_h">Open to merge, median</th><th data-field="merge_p90_h">90th</th><th data-field="prompt_to_pr_p50_h">Prompt to PR, median</th><th data-field="prompts_p50">Prompts before PR</th><th data-field="cost_p50">Cost per PR, median</th><th data-field="cost_mean">Mean</th><th data-field="tokens_p50_m">Tokens per PR (M)</th><th data-field="fix_commits_p50">Fix commits after open</th><th data-field="churn_prs">PRs with 5+ fix commits</th><th data-field="cost_per_100_lines">Cost per 100 lines</th></tr></thead>
+        <tbody data-draw="tb-repos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cm-grid2" id="spend">
+    <div id="subagents">
+      <h2 class="cm-h2">Subagent spend by kind</h2>
+      <p class="cm-note">Named agents are custom or teammate agents started by name; forks inherit the whole conversation.</p>
+      <div class="cm-chart" data-draw="ch-subagents" data-source="subagents"></div>
+    </div>
+    <div id="size">
+      <h2 class="cm-h2">PR size against cost and churn</h2>
+      <p class="cm-note">Medians per size band, merged PRs traced to a session.</p>
+      <div class="cm-tablewrap">
+        <table class="cm-table" data-source="size" data-row-key="size">
+          <thead><tr><th data-field="size">Lines added</th><th data-field="prs">PRs</th><th data-field="cost_p50">Cost</th><th data-field="merge_p50_h">Open to merge</th><th data-field="fix_commits_p50">Fix commits after open</th></tr></thead>
+          <tbody data-draw="tb-size"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="top-prs">
+    <h2 class="cm-h2">Most expensive PRs</h2>
+    <div class="cm-tablewrap">
+      <table class="cm-table" data-source="top_prs" data-row-key="pr">
+        <thead><tr><th data-field="pr">PR</th><th data-field="title">Title</th><th data-field="cost">Cost</th><th data-field="lines">Lines added</th><th data-field="fix_commits">Fix commits</th><th data-field="merge_h">Open to merge</th><th data-field="prompts">Prompts before PR</th></tr></thead>
+        <tbody data-draw="tb-prs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="top-sessions">
+    <h2 class="cm-h2">Most expensive sessions</h2>
+    <div class="cm-tablewrap">
+      <table class="cm-table" data-source="top_sessions" data-row-key="rank">
+        <thead><tr><th data-field="rank">#</th><th data-field="title">Session</th><th data-field="cost">Cost</th><th data-field="sub_cost">Of which subagents</th><th data-field="prs">PRs opened</th><th data-field="prompts">Prompts</th><th data-field="checkins">Check-ins</th><th data-field="subagents">Subagents</th><th data-field="compactions">Compactions</th></tr></thead>
+        <tbody data-draw="tb-sessions"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="hours">
+    <h2 class="cm-h2">When you prompt</h2>
+    <p class="cm-note">Your prompts by hour of day.</p>
+    <div class="cm-chart" data-draw="ch-hours" data-source="hours"></div>
+  </section>
+
+  <details id="method">
+    <summary>How these numbers were worked out</summary>
+    <ul>
+      <li>Source: Claude Code session logs on one machine and the author's PRs on GitHub. PRs opened from another machine or tool have no session, so their cost and prompt counts are missing.</li>
+      <li>Cost is each API response's token counts at list prices, including subagent and advisor calls. It is what the usage would cost on the API, not what a subscription bills.</li>
+      <li>A prompt is a message you typed. Background task notifications are counted separately. Check-ins are short status questions matched by pattern.</li>
+      <li>A PR belongs to the session that first linked it. Work before a PR opens counts toward it; work while several PRs are open is split between them.</li>
+      <li>Agent time per prompt runs from your prompt to the agent's last reply before your next one. Active hours count gaps under 15 minutes.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+const fmt = {
+  int: d3.format(','),
+  usd0: (v) => '$' + d3.format(',.0f')(v),
+  usd1: (v) => '$' + d3.format(',.1f')(v),
+  pct: d3.format('.0%'),
+  min: (v) => v < 60 ? d3.format('.1f')(v) + ' min' : d3.format('.1f')(v / 60) + ' h',
+  hours: (v) => v < 1 ? d3.format('.0f')(v * 60) + ' min' : d3.format('.1f')(v) + ' h',
+  dec2: d3.format('.2f'),
+  raw: (v) => String(v),
+  num: d3.format(',.1~f'),
+};
+window.cmFmt = fmt;
+const KPI = {
+  prs_merged: 'int', prs_opened: 'int', prs_linked: 'int', cost_total: 'usd0', tokens_billion: 'raw',
+  cost_per_merged_pr: 'usd1', prompts: 'int', sessions: 'int', active_hours: 'int', agent_min_p50: 'min',
+  agent_min_p90: 'min', reply_min_p50: 'min', reply_min_p90: 'min', subagent_share: 'pct', checkins: 'int',
+  checkin_share: 'pct', notifications: 'int', compactions: 'int', runs_over_30m: 'int', window_label: 'raw',
+};
+function fill(el, src, field, row, f) {
+  const d = dash.data(src);
+  if (d.status === 'loading') return;
+  el.classList.remove('dash-skeleton');
+  const r = d.status === 'ok' ? row(d.data) : null;
+  el.textContent = r && r[field] !== null && r[field] !== undefined ? f(r[field]) : '—';
+}
+for (const [field, kind] of Object.entries(KPI)) {
+  dash.draw('k-' + field, (el) => fill(el, 'kpis', field, (rows) => rows[0], fmt[kind]));
+}
+dash.draw('findings', (el) => {
+  const d = dash.data('findings');
+  if (d.status !== 'ok') {
+    const p = document.createElement('p');
+    p.className = d.status === 'error' ? 'cm-fail' : 'cm-note';
+    p.textContent = d.status === 'error' ? 'The findings failed to load.' : '\u2014';
+    el.replaceChildren(p);
+    return;
+  }
+  if (!d.data.length) {
+    const p = document.createElement('p');
+    p.className = 'cm-note';
+    p.textContent = 'No pattern crossed a threshold in this window.';
+    el.replaceChildren(p);
+    return;
+  }
+  el.replaceChildren(...d.data.map((r) => {
+    const art = document.createElement('article');
+    art.className = 'cm-act';
+    const h = document.createElement('h3'); h.textContent = r.title;
+    const p1 = document.createElement('p'); p1.textContent = r.finding;
+    const p2 = document.createElement('p'); p2.className = 'cm-impact';
+    const lab = document.createElement('span'); lab.textContent = 'Impact: ';
+    p2.append(lab, document.createTextNode(r.impact || ''));
+    const p3 = document.createElement('p'); p3.className = 'cm-do'; p3.textContent = r.action;
+    art.append(h, p1, p2, p3);
+    return art;
+  }));
+});
+</script>
+
+<script>
+const F = window.cmFmt;
+function tableDraw(name, src, cols, keyField) {
+  dash.draw(name, (tbody) => {
+    const d = dash.data(src);
+    if (d.status !== 'ok') {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = cols.length;
+      td.className = d.status === 'error' ? 'cm-fail' : '';
+      td.textContent = d.status === 'error' ? 'This table failed to load.' : '—';
+      tr.append(td);
+      tbody.replaceChildren(tr);
+      return;
+    }
+    tbody.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(String(r[keyField]));
+      for (const [field, f, wrap] of cols) {
+        const td = document.createElement('td');
+        if (wrap) td.className = 'cm-wrap';
+        const v = r[field];
+        td.textContent = v === null || v === undefined ? '—' : f(v);
+        tr.append(td);
+      }
+      return tr;
+    }));
+  });
+}
+tableDraw('tb-repos', 'repos', [['repo', F.raw], ['merged', F.int], ['merge_p50_h', F.hours], ['merge_p90_h', F.hours], ['prompt_to_pr_p50_h', F.hours], ['prompts_p50', F.num], ['cost_p50', F.usd1], ['cost_mean', F.usd1], ['tokens_p50_m', F.num], ['fix_commits_p50', F.num], ['churn_prs', F.int], ['cost_per_100_lines', F.usd1]], 'repo');
+tableDraw('tb-actions', 'actions', [['n', F.raw], ['area', F.raw, true], ['steps', F.raw, true], ['target', F.raw, true]], 'n');
+tableDraw('tb-size', 'size', [['size', F.raw], ['prs', F.int], ['cost_p50', F.usd1], ['merge_p50_h', F.hours], ['fix_commits_p50', F.num]], 'size');
+tableDraw('tb-prs', 'top_prs', [['pr', F.raw], ['title', F.raw, true], ['cost', F.usd0], ['lines', F.int], ['fix_commits', F.int], ['merge_h', F.hours], ['prompts', F.num]], 'pr');
+tableDraw('tb-sessions', 'top_sessions', [['rank', F.raw], ['title', F.raw, true], ['cost', F.usd0], ['sub_cost', F.usd0], ['prs', F.int], ['prompts', F.int], ['checkins', F.int], ['subagents', F.int], ['compactions', F.int]], 'rank');
+
+function barChart(name, src, opts) {
+  dash.draw(name, (el) => {
+    const d = dash.data(src);
+    if (d.status !== 'ok') {
+      el.replaceChildren();
+      const p = document.createElement('p');
+      p.className = d.status === 'error' ? 'cm-fail' : 'cm-note';
+      p.textContent = d.status === 'error' ? 'This chart failed to load.' : '—';
+      el.append(p);
+      return;
+    }
+    const rows = d.data;
+    el.replaceChildren();
+    const width = el.clientWidth || 600;
+    const horiz = !!opts.horizontal;
+    const height = horiz ? Math.max(160, rows.length * 30 + 30) : 220;
+    const svg = d3.select(el).append('svg').attr('height', height).attr('viewBox', `0 0 ${width} ${height}`)
+      .attr('role', 'img').attr('aria-label', opts.label);
+    const tip = d3.select(el).append('div').attr('class', 'cm-tip').style('display', 'none');
+    const show = (ev, r) => {
+      tip.style('display', null).text(opts.tip(r));
+      const [x, y] = d3.pointer(ev, el);
+      const tw = tip.node().offsetWidth;
+      tip.style('left', Math.max(0, Math.min(x + 10, width - tw)) + 'px').style('top', Math.max(0, y - 34) + 'px');
+    };
+    const hide = () => tip.style('display', 'none');
+    if (horiz) {
+      const probe = svg.append('g').selectAll('text').data(rows).join('text').style('font-size', 'var(--cds-font-size-caption)').text((r) => opts.x(r));
+      const left = Math.min(width * 0.45, d3.max(probe.nodes(), (n) => n.getComputedTextLength()) + 12);
+      probe.remove();
+      const m = {top: 4, right: 56, bottom: 20, left};
+      const x = d3.scaleLinear().domain([0, d3.max(rows, opts.y) || 1]).nice().range([m.left, width - m.right]);
+      const y = d3.scaleBand().domain(rows.map(opts.x)).range([m.top, height - m.bottom]).padding(0.25);
+      svg.append('g').attr('transform', `translate(${m.left - 4},0)`).call(d3.axisLeft(y).tickSize(0)).call((g) => g.select('.domain').remove());
+      svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', m.left).attr('y', (r) => y(opts.x(r)))
+        .attr('width', (r) => Math.max(1, x(opts.y(r)) - m.left)).attr('height', y.bandwidth()).style('fill', dash.colors[0])
+        .on('pointermove', show).on('pointerleave', hide);
+      svg.append('g').selectAll('text.v').data(rows).join('text').attr('class', 'v').attr('x', (r) => x(opts.y(r)) + 4)
+        .attr('y', (r) => y(opts.x(r)) + y.bandwidth() / 2).attr('dy', '0.35em').style('font-size', 'var(--cds-font-size-caption)')
+        .style('fill', 'var(--cds-text-secondary)').text((r) => opts.valueFmt(opts.y(r)));
+      return;
+    }
+    const m = {top: 8, right: 8, bottom: 24, left: 44};
+    const x = d3.scaleBand().domain(rows.map(opts.x)).range([m.left, width - m.right]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, opts.y) || 1]).nice().range([height - m.bottom, m.top]);
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(width - m.left - m.right)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(${m.left},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(opts.axisFmt)).call((g) => g.select('.domain').remove());
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((width - m.left) / 48)));
+    svg.append('g').attr('transform', `translate(0,${height - m.bottom})`)
+      .call(d3.axisBottom(x).tickValues(rows.map(opts.x).filter((_, i) => i % every === 0)).tickFormat(opts.xFmt || ((v) => v)));
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(opts.x(r))).attr('y', (r) => y(opts.y(r)))
+      .attr('width', x.bandwidth()).attr('height', (r) => y(0) - y(opts.y(r))).style('fill', dash.colors[0])
+      .on('pointermove', show).on('pointerleave', hide);
+  });
+}
+const day = (r) => r.day;
+const shortDay = (v) => v.slice(5).replace('-', '/');
+barChart('ch-cost', 'daily', {label: 'Bar chart of API-equivalent cost per day', x: day, y: (r) => r.cost, xFmt: shortDay, axisFmt: (v) => '$' + d3.format('~s')(v), tip: (r) => `${shortDay(r.day)}: ${F.usd0(r.cost)}, ${r.prompts} prompts`});
+barChart('ch-merged', 'daily', {label: 'Bar chart of PRs merged per day', x: day, y: (r) => r.merged, xFmt: shortDay, axisFmt: d3.format('d'), tip: (r) => `${shortDay(r.day)}: ${r.merged} merged, ${r.opened} opened`});
+barChart('ch-hours', 'hours', {label: 'Bar chart of prompts by hour of day', x: (r) => String(r.hour).padStart(2, '0'), y: (r) => r.prompts, axisFmt: d3.format('d'), tip: (r) => `${String(r.hour).padStart(2, '0')}:00: ${r.prompts} prompts`});
+barChart('ch-subagents', 'subagents', {horizontal: true, label: 'Horizontal bar chart of subagent cost by kind', x: (r) => r.kind, y: (r) => r.cost, valueFmt: F.usd0, tip: (r) => `${r.kind}: ${F.usd0(r.cost)} over ${r.agents} agents (${F.usd1(r.cost_per_agent)} each)`});
+</script>

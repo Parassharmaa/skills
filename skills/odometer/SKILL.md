@@ -1,6 +1,6 @@
 ---
 name: odometer
-description: Reads the miles your coding agent put on. Mines Claude Code session logs and your GitHub pull requests to measure delivery - cost and tokens per PR, prompt to PR time, interventions per PR, PR open to merge time, rework after opening, subagent spend, check-in prompts, agent wait versus your wait - and turns the patterns into ranked, actionable findings in a self-contained HTML report. Use for "odometer", "how am I using Claude Code", "agent metrics", "cost per PR", "tokens per PR", "prompt to PR", "how many interventions", "time to merge", "analyze my Claude logs", "where does my agent spend go", "AI coding productivity report", or a weekly or sprint retro on agent-assisted work. Needs Python 3 and the gh CLI, signed in.
+description: Reads the miles your coding agent put on. Mines Claude Code session logs and your GitHub pull requests to measure delivery - cost and tokens per PR, prompt to PR time, interventions per PR, PR open to merge time, rework after opening, subagent spend, check-in prompts, agent wait versus your wait - and turns the patterns into ranked findings with an impact estimate and an action plan, published as a Claude artifact dashboard or a self-contained HTML report. Use for "odometer", "how am I using Claude Code", "agent metrics", "cost per PR", "tokens per PR", "prompt to PR", "how many interventions", "time to merge", "analyze my Claude logs", "where does my agent spend go", "AI coding productivity report", or a weekly or sprint retro on agent-assisted work. Needs Python 3 and the gh CLI, signed in.
 ---
 
 # Odometer: what your coding agent actually delivered
@@ -25,7 +25,7 @@ python3 $S/metrics.py --dir $OUT --tz +09:00
 python3 $S/report.py --dir $OUT --title "Claude Code delivery metrics"
 ```
 
-`collect.py` prints the sessions and subagent runs it read and any model it had to price with the default; add missing models to `scripts/pricing.json` and rerun. `prs.py` needs `gh auth status` to be green. Each step writes JSON into `$OUT`: `sessions.json`, `prs.json`, `metrics.json`, then `odometer.html`.
+`collect.py` prints the sessions and subagent runs it read and any model it had to price with the default; add missing models to `scripts/pricing.json` and rerun. `prs.py` needs `gh auth status` to be green. Each step writes JSON into `$OUT`: `sessions.json`, `prs.json`, `metrics.json`, then `odometer.html`. For the Claude artifact, also run `artifact.py` (step 4A).
 
 ## 3. Check before you report
 
@@ -38,9 +38,36 @@ Numbers that look wrong usually are. Before presenting:
 
 ## 4. Present
 
-1. Open the report (`open $OUT/odometer.html` on macOS) or publish it where the user shares things: an artifact or dashboard tool, a wiki page, a docs folder. Read it before sharing: it contains PR titles and session titles, which can be internal.
-2. In chat, give: the headline line (PRs merged, cost, cost per merged PR, subagent share), a short table of the user's sample metrics by repo, and the findings as a numbered list of "pattern, number, change". Keep caveats to one line each: API-equivalent cost, coverage.
-3. Offer the next step that fits: rerun on another window, compare two windows, or a scheduled weekly run.
+Publish the report in the best form the session supports, then summarize it in chat.
+
+### A. As a Claude artifact (preferred when Claude's artifact tools are available)
+
+This gives the full Claude dashboard look: serif headline numbers, cards, findings, an action plan, interactive charts with tooltips, and a Sources panel that shows where every number came from. The page is `assets/dashboard.html`; it uses the Data type's design tokens, so it follows the reader's light or dark theme.
+
+1. `python3 $S/artifact.py --dir $OUT --title "<title>"` writes `$OUT/artifact/`: one JSON file per dataset (rows plus the code that produced them), `index.html`, and `plan.json` listing each dataset's id, title, description and file.
+2. Start a dashboard from the **Data** artifact type (ask the artifact tool's quickstart for a dashboard, or create from the type named "Data"), titled as in `plan.json`. Read the type's instructions it returns and follow them where they differ from these steps.
+3. Upload every `plan.json` dataset file as an asset of that dashboard (up to 10 files per call). Keep each returned `/_blob/...` url.
+4. Write everything in one batch to the dashboard's store:
+   - `dash/meta` → `{"title": "<title>"}`
+   - `datasets/<id>` for each dataset → `{"title", "description", "source": {"kind": "file", "url": "<its /_blob url>", "name": "<id>.json", "format": "json"}, "updated": {"at": "<UTC ISO time>", "by": "Claude"}, "fixed": true}`
+   - `files/index.html` → `{"text": <contents of $OUT/artifact/index.html>}`
+
+   On a dashboard that already exists, read each document first and pass its version, so a reader's edit is never overwritten.
+5. After the person opens it, read the dashboard's `check` and `runs` documents and fix anything they report.
+
+The datasets are files because the logs exist only on this machine; say so, and say that anyone who can open the dashboard can read them, including PR and session titles.
+
+### B. As a standalone HTML file (any environment)
+
+`python3 $S/report.py --dir $OUT --title "<title>"` writes `$OUT/odometer.html`, a single self-contained file with the same sections (inline SVG charts, light and dark, no scripts). Open it (`open $OUT/odometer.html` on macOS) or put it where the user shares pages: a wiki, a docs folder, a team workspace.
+
+### In chat
+
+1. The headline line: PRs merged, cost, cost per merged PR, subagent share.
+2. A short table of the sample metrics by repo: open to merge, prompt to PR, prompts before PR, cost per PR, PRs with 5+ fix commits.
+3. The findings as a numbered list: pattern, number, impact, change. Then the action plan's first step for each.
+4. Caveats in one line each: API-equivalent cost, coverage.
+5. The next step that fits: another window, a comparison of two windows, or a scheduled weekly run.
 
 ## Metrics
 
@@ -60,9 +87,17 @@ Numbers that look wrong usually are. Before presenting:
 | Approvals before and after merge | First human approval (not the author, not a bot) against the merge time. |
 | Subagent kinds | `fork` (inherits the conversation), built-in types (general-purpose, Explore, ...) and "named agents" (custom or teammate agents started by name). |
 
-## Findings and their thresholds
+## Findings, impact and the action plan
 
-`metrics.py` writes a finding only when the pattern is strong enough to act on. Tune the numbers in the script for a team.
+`metrics.py` writes a finding only when the pattern is strong enough to act on. Each finding carries:
+
+- `finding`: the pattern with its numbers;
+- `impact`: what it costs or would save, estimated from the same data (for example the dollars forks cost over fresh agents, or fix commits a size cap would avoid);
+- `action`: the change in one sentence;
+- `steps`: two or three concrete steps, shown together as the report's **Action plan**;
+- `target`: the number to check on the next run, so the plan can be followed up.
+
+Tune the thresholds, steps (`STEPS`) and estimates (`plan()`) in the script for a team.
 
 | Finding | Fires when | Suggested change |
 |---|---|---|
@@ -81,7 +116,9 @@ When you add a finding of your own from the data (for example a model mix that c
 
 - `scripts/pricing.json`: per-model prices. Unknown models use `_default` and are listed after `collect.py` runs.
 - `metrics.py`: `BOTS` (review logins that are not people), `BUILTIN_KINDS`, size bands, thresholds, `--repos N` named repos before "other".
-- `report.py --title`: the page title. The look follows the reader's light or dark theme; colors are CSS variables at the top of `CSS`.
+- `report.py --title` and `artifact.py --title`: the page title.
+- `assets/dashboard.html`: the artifact page. Add a section by adding a dataset in `artifact.py` and a marked element with a drawing for it; the Data type's instructions describe the marks.
+- The standalone look: CSS variables at the top of `CSS` in `report.py`.
 
 ## Privacy
 

@@ -85,7 +85,7 @@ h3{font-size:15px;font-weight:600;margin:0}
 .lab,.sub,.note{font-size:12.5px;color:var(--muted)}
 .big{font:400 30px/1.15 ui-serif,Georgia,serif;font-variant-numeric:tabular-nums}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
-.act{display:flex;flex-direction:column;gap:8px}.act p{margin:0;color:var(--muted)}.act .do{color:var(--fg)}
+.act{display:flex;flex-direction:column;gap:8px}.act p{margin:0;color:var(--muted)}.act .do{color:var(--fg)}.act .imp{color:var(--fg);font-size:13px}.act .imp span{color:var(--muted)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px}
 .note{margin:0 0 12px;max-width:75ch}
 .chart{overflow-x:auto}.chart svg{min-width:520px}
@@ -96,7 +96,8 @@ table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:ta
 th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{background:var(--panel);color:var(--muted);font-weight:600}
 th:first-child,td:first-child{text-align:left}
-td.w,th.w{white-space:normal;min-width:240px;text-align:left}
+td.w,th.w{white-space:normal;min-width:200px;text-align:left}
+td ol{margin:0;padding-left:1.2em}td li{margin:2px 0}
 .narrow{max-width:640px}
 tbody tr:last-child td{border-bottom:none}
 a{color:inherit}
@@ -112,8 +113,7 @@ def main():
     a = ap.parse_args()
     M = json.load(open(os.path.join(a.dir, "metrics.json")))
     k = M["kpis"]
-    since = dt.datetime.fromisoformat(M["window"]["since"]).strftime("%b %-d")
-    until = dt.datetime.fromisoformat(M["window"]["until"]).strftime("%b %-d, %Y")
+    label = M["window"]["label"]
     days = max(1, (dt.datetime.fromisoformat(M["window"]["until"]) - dt.datetime.fromisoformat(M["window"]["since"])).days)
     cards = [
         ("PRs merged", num(k["prs_merged"]), f"of {k['prs_opened']} opened, {k['prs_linked']} traced to a session"),
@@ -124,8 +124,11 @@ def main():
         ("Your reply time", mins(k["reply_min_p50"]), f"median; 90th percentile {mins(k['reply_min_p90'])}"),
     ]
     cards_html = "".join(f'<div class="card"><span class="lab">{e(l)}</span><span class="big">{e(v)}</span><span class="sub">{e(s)}</span></div>' for l, v, s in cards)
-    acts = "".join(f'<article class="act"><h3>{e(f["title"])}</h3><p>{e(f["finding"])}</p><p class="do">{e(f["action"])}</p></article>' for f in M["findings"]) \
+    acts = "".join(f'<article class="act"><h3>{e(f["title"])}</h3><p>{e(f["finding"])}</p><p class="imp"><span>Impact: </span>{e(f.get("impact", ""))}</p><p class="do">{e(f["action"])}</p></article>' for f in M["findings"]) \
         or '<p class="note">No pattern crossed a threshold in this window.</p>'
+    plan_rows = [[str(i + 1), e(f["title"]), "<ol>" + "".join(f"<li>{e(st)}</li>" for st in f.get("steps", [])) + "</ol>", e(f.get("target", ""))]
+                 for i, f in enumerate(M["findings"]) if f.get("steps")]
+    plan_html = table(["#", "Area", "Steps", "Check next run"], plan_rows, wrap_cols=(1, 2, 3)) if plan_rows else ""
     every = max(1, len(M["daily"]) // 10)
     daily_cost = bars(M["daily"], lambda r: r["day"][5:].replace("-", "/"), lambda r: r["cost"], money, "Cost per day", every=every)
     daily_merged = bars(M["daily"], lambda r: r["day"][5:].replace("-", "/"), lambda r: r["merged"], num, "PRs merged per day", every=every, axis=count)
@@ -143,9 +146,10 @@ def main():
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(a.title)}</title><style>{CSS}</style></head><body><main>
 <header><h1>{e(a.title)}</h1>
-<p class="lede">{e(since)} to {e(until)}: <b>{num(k['prs_merged'])}</b> PRs merged for about <b>{money(k['cost_total'])}</b> of API-equivalent usage, <b>{money(k['cost_per_merged_pr'])}</b> per merged PR. Subagents spent <b>{k['subagent_share']:.0%}</b> of it.</p></header>
+<p class="lede">{e(label)}: <b>{num(k['prs_merged'])}</b> PRs merged for about <b>{money(k['cost_total'])}</b> of API-equivalent usage, <b>{money(k['cost_per_merged_pr'])}</b> per merged PR. Subagents spent <b>{k['subagent_share']:.0%}</b> of it.</p></header>
 <section class="cards">{cards_html}</section>
 <section><h2>What to change</h2><p class="note">Each card is one pattern in the logs and the change it suggests.</p><div class="acts">{acts}</div></section>
+<section><h2>Action plan</h2><p class="note">Concrete steps for each finding, with the number to check on the next run.</p>{plan_html}</section>
 <section class="two"><div><h2>Daily spend</h2><p class="note">API-equivalent cost per day ({e(M['window']['tz'])}).</p>{daily_cost}</div>
 <div><h2>PRs merged per day</h2><p class="note">All repos, by merge day.</p>{daily_merged}</div></section>
 <section><h2>By repo</h2><p class="note">Prompt to PR runs from the first prompt after the previous PR in that session to the PR opening. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>{repos}</section>
