@@ -1,0 +1,108 @@
+{
+  "_comment": "USD per million tokens: [input, output, cache_read, cache_write_5m, cache_write_1h]. Update from https://www.anthropic.com/pricing when prices change. Unknown models fall back to _default.",
+  "_default": [
+    4,
+    20,
+    0.2,
+    5,
+    8
+  ],
+  "claude-opus-5-5": [
+    4,
+    20,
+    0.2,
+    5,
+    8
+  ],
+  "claude-opus-5": [
+    5,
+    25,
+    0.5,
+    6.25,
+    10
+  ],
+  "claude-opus-4-8": [
+    5,
+    25,
+    0.5,
+    6.25,
+    10
+  ],
+  "claude-opus-4-7": [
+    5,
+    25,
+    0.5,
+    6.25,
+    10
+  ],
+  "claude-opus-4-6": [
+    5,
+    25,
+    0.5,
+    6.25,
+    10
+  ],
+  "claude-fable-5-2": [
+    8,
+    40,
+    0.2,
+    10,
+    16
+  ],
+  "claude-fable-5-1": [
+    10,
+    50,
+    0.25,
+    12.5,
+    20
+  ],
+  "claude-fable-5": [
+    10,
+    50,
+    0.25,
+    12.5,
+    20
+  ],
+  "claude-sonnet-5-5": [
+    2,
+    10,
+    0.1,
+    2.5,
+    4
+  ],
+  "claude-sonnet-5": [
+    2,
+    10,
+    0.2,
+    2.5,
+    4
+  ],
+  "claude-sonnet-4-6": [
+    3,
+    15,
+    0.3,
+    3.75,
+    6
+  ],
+  "claude-haiku-5-5": [
+    0.1,
+    0.5,
+    0.01,
+    0.125,
+    0.2
+  ],
+  "claude-haiku-4-5": [
+    1,
+    5,
+    0.1,
+    1.25,
+    2
+  ],
+  "<synthetic>": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

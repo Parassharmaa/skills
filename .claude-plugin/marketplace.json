@@ -16,6 +16,15 @@
         "./skills/pr-pal",
         "./skills/kirei"
       ]
+    },
+    {
+      "name": "odometer",
+      "description": "Measure what your coding agent delivered: cost and tokens per PR, prompt to PR, interventions, merge time, rework and subagent spend from Claude Code logs and GitHub, with ranked changes in an HTML report.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/odometer"
+      ]
     }
   ]
 }
