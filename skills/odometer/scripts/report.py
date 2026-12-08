@@ -79,7 +79,7 @@ h1{font:400 34px/1.15 ui-serif,Georgia,"Times New Roman",serif;margin:0}
 h2{font-size:18px;font-weight:600;margin:0 0 4px}
 h3{font-size:15px;font-weight:600;margin:0}
 .lede{color:var(--muted);margin:8px 0 0;max-width:70ch}.lede b{color:var(--fg)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media (max-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .card,.act{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
 .card{display:flex;flex-direction:column;gap:4px}
 .lab,.sub,.note{font-size:12.5px;color:var(--muted)}
@@ -120,6 +120,8 @@ def main():
         ("API-equivalent cost", money(k["cost_total"]), f"{big_tokens(k['tokens'])} tokens"),
         ("Cost per merged PR", money(k["cost_per_merged_pr"]), "mean, PRs traced to a session"),
         ("Your prompts", num(k["prompts"]), f"{k['sessions']} sessions, {k['active_hours']} agent-active hours"),
+        ("First prompt to PR", hrs(k.get("first_prompt_to_pr_p50_h")), f"median; 90th percentile {hrs(k.get('first_prompt_to_pr_p90_h'))}"),
+        ("Prompt to PR", hrs(k.get("prompt_to_pr_p50_h")), f"median from the last PR in the session; 90th {hrs(k.get('prompt_to_pr_p90_h'))}"),
         ("Agent time per prompt", mins(k["agent_min_p50"]), f"median; 90th percentile {mins(k['agent_min_p90'])}"),
         ("Your reply time", mins(k["reply_min_p50"]), f"median; 90th percentile {mins(k['reply_min_p90'])}"),
     ]
@@ -135,8 +137,8 @@ def main():
     sub_chart = bars(M["subagents"], lambda r: r["kind"], lambda r: r["cost"], money, "Subagent cost by kind", horizontal=True)
     hour_rows = [dict(h=f"{i:02d}", n=n) for i, n in enumerate(M["hours"])]
     hours_chart = bars(hour_rows, lambda r: r["h"], lambda r: r["n"], num, "Prompts by hour of day", every=3, axis=count)
-    repos = table(["Repo", "Merged", "Open to merge, median", "90th", "Prompt to PR, median", "Prompts before PR", "Cost per PR, median", "Mean", "Fix commits after open", "PRs with 5+ fix commits", "Cost per 100 lines"],
-                  [[e(r["repo"]), num(r["merged"]), hrs(r["merge_p50_h"]), hrs(r["merge_p90_h"]), hrs(r["prompt_to_pr_p50_h"]), num(r["prompts_p50"]), money(r["cost_p50"]), money(r["cost_mean"]), num(r["fix_commits_p50"]), num(r["churn_prs"]), money(r["cost_per_100_lines"])] for r in M["repos"]])
+    repos = table(["Repo", "Merged", "Open to merge, median", "90th", "First prompt to PR, median", "Prompt to PR, median", "Prompts before PR", "Cost per PR, median", "Mean", "Fix commits after open", "PRs with 5+ fix commits", "Cost per 100 lines"],
+                  [[e(r["repo"]), num(r["merged"]), hrs(r["merge_p50_h"]), hrs(r["merge_p90_h"]), hrs(r.get("first_prompt_to_pr_p50_h")), hrs(r["prompt_to_pr_p50_h"]), num(r["prompts_p50"]), money(r["cost_p50"]), money(r["cost_mean"]), num(r["fix_commits_p50"]), num(r["churn_prs"]), money(r["cost_per_100_lines"])] for r in M["repos"]])
     size = table(["Lines added", "PRs", "Cost, median", "Open to merge", "Fix commits after open"],
                  [[e(r["size"]), num(r["prs"]), money(r["cost_p50"]), hrs(r["merge_p50_h"]), num(r["fix_commits_p50"])] for r in M["size"]])
     top_prs = table(["PR", "Title", "Cost", "Lines added", "Fix commits", "Open to merge", "Prompts before PR"],
@@ -152,7 +154,7 @@ def main():
 <section><h2>Action plan</h2><p class="note">Concrete steps for each finding, with the number to check on the next run.</p>{plan_html}</section>
 <section class="two"><div><h2>Daily spend</h2><p class="note">API-equivalent cost per day ({e(M['window']['tz'])}).</p>{daily_cost}</div>
 <div><h2>PRs merged per day</h2><p class="note">All repos, by merge day.</p>{daily_merged}</div></section>
-<section><h2>By repo</h2><p class="note">Prompt to PR runs from the first prompt after the previous PR in that session to the PR opening. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>{repos}</section>
+<section><h2>By repo</h2><p class="note">First prompt to PR runs from the first prompt of the session that opened the PR to the PR opening. Prompt to PR starts instead at the first prompt after that session's previous PR. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>{repos}</section>
 <section class="two"><div><h2>Subagent spend by kind</h2><p class="note">Named agents are custom or teammate agents started by name.</p>{sub_chart}</div>
 <div><h2>PR size against cost and churn</h2><p class="note">Medians per size band, merged PRs traced to a session.</p>{size}</div></section>
 <section><h2>Most expensive PRs</h2>{top_prs}</section>

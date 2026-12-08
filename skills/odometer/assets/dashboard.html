@@ -5,7 +5,8 @@
 .cm-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
 .cm-lede { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 68ch; }
 .cm-lede b, .cm-act b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
-.cm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.cm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cds-gap-md); }
+@media (max-width: 700px) { .cm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cm-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
 .cm-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .cm-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; min-height: 1.15em; }
@@ -52,6 +53,8 @@
     <div class="cm-card"><span class="cm-label">API-equivalent cost</span><span class="cm-big dash-skeleton" data-draw="k-cost_total" data-source="kpis" data-field="cost_total" data-row="0">—</span><span class="cm-sub"><span data-draw="k-tokens_billion" data-source="kpis" data-field="tokens_billion" data-row="0">—</span> B tokens</span></div>
     <div class="cm-card"><span class="cm-label">Cost per merged PR</span><span class="cm-big dash-skeleton" data-draw="k-cost_per_merged_pr" data-source="kpis" data-field="cost_per_merged_pr" data-row="0">—</span><span class="cm-sub">mean, PRs traced to a session</span></div>
     <div class="cm-card"><span class="cm-label">Your prompts</span><span class="cm-big dash-skeleton" data-draw="k-prompts" data-source="kpis" data-field="prompts" data-row="0">—</span><span class="cm-sub">across <span data-draw="k-sessions" data-source="kpis" data-field="sessions" data-row="0">—</span> sessions, <span data-draw="k-active_hours" data-source="kpis" data-field="active_hours" data-row="0">—</span> agent-active hours</span></div>
+    <div class="cm-card"><span class="cm-label">First prompt to PR</span><span class="cm-big dash-skeleton" data-draw="k-first_prompt_to_pr_p50_h" data-source="kpis" data-field="first_prompt_to_pr_p50_h" data-row="0">—</span><span class="cm-sub">median; 90th percentile <span data-draw="k-first_prompt_to_pr_p90_h" data-source="kpis" data-field="first_prompt_to_pr_p90_h" data-row="0">—</span></span></div>
+    <div class="cm-card"><span class="cm-label">Prompt to PR</span><span class="cm-big dash-skeleton" data-draw="k-prompt_to_pr_p50_h" data-source="kpis" data-field="prompt_to_pr_p50_h" data-row="0">—</span><span class="cm-sub">median from the last PR in the session; 90th <span data-draw="k-prompt_to_pr_p90_h" data-source="kpis" data-field="prompt_to_pr_p90_h" data-row="0">—</span></span></div>
     <div class="cm-card"><span class="cm-label">Agent time per prompt</span><span class="cm-big dash-skeleton" data-draw="k-agent_min_p50" data-source="kpis" data-field="agent_min_p50" data-row="0">—</span><span class="cm-sub">median; 90th percentile <span data-draw="k-agent_min_p90" data-source="kpis" data-field="agent_min_p90" data-row="0">—</span></span></div>
     <div class="cm-card"><span class="cm-label">Your reply time</span><span class="cm-big dash-skeleton" data-draw="k-reply_min_p50" data-source="kpis" data-field="reply_min_p50" data-row="0">—</span><span class="cm-sub">median after the agent stops; 90th <span data-draw="k-reply_min_p90" data-source="kpis" data-field="reply_min_p90" data-row="0">—</span></span></div>
   </section>
@@ -88,10 +91,10 @@
 
   <section id="repos">
     <h2 class="cm-h2">By repo</h2>
-    <p class="cm-note">Prompt to PR is from the first prompt after the previous PR in that session to the PR opening. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>
+    <p class="cm-note">First prompt to PR runs from the first prompt of the session that opened the PR to the PR opening. Prompt to PR starts instead at the first prompt after that session's previous PR. Cost per PR splits a session's spend over the PRs it was working on at each moment.</p>
     <div class="cm-tablewrap">
       <table class="cm-table" data-source="repos" data-row-key="repo">
-        <thead><tr><th data-field="repo">Repo</th><th data-field="merged">Merged</th><th data-field="merge_p50_h">Open to merge, median</th><th data-field="merge_p90_h">90th</th><th data-field="prompt_to_pr_p50_h">Prompt to PR, median</th><th data-field="prompts_p50">Prompts before PR</th><th data-field="cost_p50">Cost per PR, median</th><th data-field="cost_mean">Mean</th><th data-field="tokens_p50_m">Tokens per PR (M)</th><th data-field="fix_commits_p50">Fix commits after open</th><th data-field="churn_prs">PRs with 5+ fix commits</th><th data-field="cost_per_100_lines">Cost per 100 lines</th></tr></thead>
+        <thead><tr><th data-field="repo">Repo</th><th data-field="merged">Merged</th><th data-field="merge_p50_h">Open to merge, median</th><th data-field="merge_p90_h">90th</th><th data-field="first_prompt_to_pr_p50_h">First prompt to PR, median</th><th data-field="prompt_to_pr_p50_h">Prompt to PR, median</th><th data-field="prompts_p50">Prompts before PR</th><th data-field="cost_p50">Cost per PR, median</th><th data-field="cost_mean">Mean</th><th data-field="tokens_p50_m">Tokens per PR (M)</th><th data-field="fix_commits_p50">Fix commits after open</th><th data-field="churn_prs">PRs with 5+ fix commits</th><th data-field="cost_per_100_lines">Cost per 100 lines</th></tr></thead>
         <tbody data-draw="tb-repos"></tbody>
       </table>
     </div>
@@ -171,6 +174,7 @@ const KPI = {
   cost_per_merged_pr: 'usd1', prompts: 'int', sessions: 'int', active_hours: 'int', agent_min_p50: 'min',
   agent_min_p90: 'min', reply_min_p50: 'min', reply_min_p90: 'min', subagent_share: 'pct', checkins: 'int',
   checkin_share: 'pct', notifications: 'int', compactions: 'int', runs_over_30m: 'int', window_label: 'raw',
+  first_prompt_to_pr_p50_h: 'hours', first_prompt_to_pr_p90_h: 'hours', prompt_to_pr_p50_h: 'hours', prompt_to_pr_p90_h: 'hours',
 };
 function fill(el, src, field, row, f) {
   const d = dash.data(src);
@@ -242,7 +246,7 @@ function tableDraw(name, src, cols, keyField) {
     }));
   });
 }
-tableDraw('tb-repos', 'repos', [['repo', F.raw], ['merged', F.int], ['merge_p50_h', F.hours], ['merge_p90_h', F.hours], ['prompt_to_pr_p50_h', F.hours], ['prompts_p50', F.num], ['cost_p50', F.usd1], ['cost_mean', F.usd1], ['tokens_p50_m', F.num], ['fix_commits_p50', F.num], ['churn_prs', F.int], ['cost_per_100_lines', F.usd1]], 'repo');
+tableDraw('tb-repos', 'repos', [['repo', F.raw], ['merged', F.int], ['merge_p50_h', F.hours], ['merge_p90_h', F.hours], ['first_prompt_to_pr_p50_h', F.hours], ['prompt_to_pr_p50_h', F.hours], ['prompts_p50', F.num], ['cost_p50', F.usd1], ['cost_mean', F.usd1], ['tokens_p50_m', F.num], ['fix_commits_p50', F.num], ['churn_prs', F.int], ['cost_per_100_lines', F.usd1]], 'repo');
 tableDraw('tb-actions', 'actions', [['n', F.raw], ['area', F.raw, true], ['steps', F.raw, true], ['target', F.raw, true]], 'n');
 tableDraw('tb-size', 'size', [['size', F.raw], ['prs', F.int], ['cost_p50', F.usd1], ['merge_p50_h', F.hours], ['fix_commits_p50', F.num]], 'size');
 tableDraw('tb-prs', 'top_prs', [['pr', F.raw], ['title', F.raw, true], ['cost', F.usd0], ['lines', F.int], ['fix_commits', F.int], ['merge_h', F.hours], ['prompts', F.num]], 'pr');

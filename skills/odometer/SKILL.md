@@ -1,6 +1,6 @@
 ---
 name: odometer
-description: Reads the miles your coding agent put on. Mines Claude Code session logs and your GitHub pull requests to measure delivery - cost and tokens per PR, prompt to PR time, interventions per PR, PR open to merge time, rework after opening, subagent spend, check-in prompts, agent wait versus your wait - and turns the patterns into ranked findings with an impact estimate and an action plan, published as a Claude artifact dashboard or a self-contained HTML report. Use for "odometer", "how am I using Claude Code", "agent metrics", "cost per PR", "tokens per PR", "prompt to PR", "how many interventions", "time to merge", "analyze my Claude logs", "where does my agent spend go", "AI coding productivity report", or a weekly or sprint retro on agent-assisted work. Needs Python 3 and the gh CLI, signed in.
+description: Reads the miles your coding agent put on. Mines Claude Code session logs and your GitHub pull requests to measure delivery - cost and tokens per PR, first prompt to PR and prompt to PR time, interventions per PR, PR open to merge time, rework after opening, subagent spend, check-in prompts, agent wait versus your wait - and turns the patterns into ranked findings with an impact estimate and an action plan, published as a Claude artifact dashboard or a self-contained HTML report. Use for "odometer", "how am I using Claude Code", "agent metrics", "cost per PR", "tokens per PR", "prompt to PR", "how many interventions", "time to merge", "analyze my Claude logs", "where does my agent spend go", "AI coding productivity report", or a weekly or sprint retro on agent-assisted work. Needs Python 3 and the gh CLI, signed in.
 ---
 
 # Odometer: what your coding agent actually delivered
@@ -64,7 +64,7 @@ The datasets are files because the logs exist only on this machine; say so, and 
 ### In chat
 
 1. The headline line: PRs merged, cost, cost per merged PR, subagent share.
-2. A short table of the sample metrics by repo: open to merge, prompt to PR, prompts before PR, cost per PR, PRs with 5+ fix commits.
+2. A short table of the sample metrics by repo: open to merge, first prompt to PR, prompt to PR, prompts before PR, cost per PR, PRs with 5+ fix commits.
 3. The findings as a numbered list: pattern, number, impact, change. Then the action plan's first step for each.
 4. Caveats in one line each: API-equivalent cost, coverage.
 5. The next step that fits: another window, a comparison of two windows, or a scheduled weekly run.
@@ -75,7 +75,8 @@ The datasets are files because the logs exist only on this machine; say so, and 
 |---|---|
 | Cost | Every API response's tokens (input, output, cache read, 5 minute and 1 hour cache writes) at `pricing.json` list prices, including subagent and advisor calls. It is what the usage would cost on the API, not what a subscription bills. |
 | Cost and tokens per PR | A PR belongs to the session that first linked it (Claude Code writes a `pr-link` record). Spend before a PR opens counts toward it; spend while several of the session's PRs are open is split evenly between them. Spend with no PR to go to is unattributed. |
-| Prompt to PR | From the first prompt after the session's previous PR to this PR's creation. |
+| First prompt to PR | From the first prompt of the session that opened the PR to the PR's creation: the full lead time from asking to a reviewable PR. Inflated by long-lived sessions that open many PRs; only prompts inside the window count. |
+| Prompt to PR | From the first prompt after the session's previous PR to this PR's creation: the time for this PR alone. |
 | Prompts before PR (interventions) | Your typed prompts in that same stretch. Background task notifications are not prompts. |
 | Open to merge | GitHub `createdAt` to `mergedAt`. |
 | Fix commits after open | Commits dated after the PR opened: review rounds and CI fixes. |

@@ -169,8 +169,10 @@ def main():
         c = T(p["createdAt"])
         m = T(p["mergedAt"]) if p["mergedAt"] else None
         sid = first_link.get(k, (None,))[0]
-        n_prompts = prompt_to_pr = None
+        n_prompts = prompt_to_pr = first_to_pr = None
         if sid:
+            first = min((h[0] for h in main_s[sid]["human"]), default=None)
+            first_to_pr = (c - first) / 3600 if first is not None and first <= c else None
             mine = sorted(T(prs[x]["createdAt"]) for x in by_session[sid])
             prev = max([x for x in mine if x < c], default=None)
             window = [h[0] for h in main_s[sid]["human"] if (prev is None or h[0] > prev) and h[0] <= c]
@@ -185,7 +187,7 @@ def main():
             fix_commits=sum(1 for x in p["commits"]["nodes"] if T(x["commit"]["committedDate"]) > c),
             threads=p["reviewThreads"]["totalCount"], session=sid,
             cost=alloc.get(k, 0.0) if sid else None, tokens=alloc_tok.get(k, 0.0) if sid else None,
-            prompts=n_prompts, prompt_to_pr_h=prompt_to_pr,
+            prompts=n_prompts, prompt_to_pr_h=prompt_to_pr, first_prompt_to_pr_h=first_to_pr,
             approved_before=bool(appr and m and min(appr) <= m), approved_after=bool(appr and m and min(appr) > m),
             approval_lag_h=(min(appr) - m) / 3600 if appr and m and min(appr) > m else None))
 
@@ -233,6 +235,11 @@ def main():
         cost_unattributed=unattributed, cost_per_merged_pr=(sum(r["cost"] for r in linked_merged) / len(linked_merged)) if linked_merged else None,
         tokens=sum(x["tokens"] for x in sess), agent_min_p50=q(work, .5), agent_min_p90=q(work, .9),
         runs_over_30m=sum(1 for w in work if w > 30), reply_min_p50=q(wait, .5), reply_min_p90=q(wait, .9))
+    linked = [r for r in rows if r["session"]]
+    kpis["first_prompt_to_pr_p50_h"] = q([r["first_prompt_to_pr_h"] for r in linked], .5)
+    kpis["first_prompt_to_pr_p90_h"] = q([r["first_prompt_to_pr_h"] for r in linked], .9)
+    kpis["prompt_to_pr_p50_h"] = q([r["prompt_to_pr_h"] for r in linked], .5)
+    kpis["prompt_to_pr_p90_h"] = q([r["prompt_to_pr_h"] for r in linked], .9)
     kpis["checkin_share"] = kpis["checkins"] / prompts if prompts else 0
     kpis["correction_share"] = kpis["corrections"] / prompts if prompts else 0
 
@@ -241,6 +248,7 @@ def main():
         return dict(repo=name, prs=len(rr), merged=sum(1 for r in rr if r["merged"]),
             merge_p50_h=q([r["merge_h"] for r in rr], .5), merge_p90_h=q([r["merge_h"] for r in rr], .9),
             prompt_to_pr_p50_h=q([r["prompt_to_pr_h"] for r in lk], .5), prompts_p50=q([r["prompts"] for r in lk], .5),
+            first_prompt_to_pr_p50_h=q([r["first_prompt_to_pr_h"] for r in lk], .5), first_prompt_to_pr_p90_h=q([r["first_prompt_to_pr_h"] for r in lk], .9),
             cost_p50=q([r["cost"] for r in lk], .5), cost_mean=mean([r["cost"] for r in lk]),
             tokens_p50=q([r["tokens"] for r in lk], .5), fix_commits_p50=q([r["fix_commits"] for r in rr], .5),
             churn_prs=sum(1 for r in rr if r["fix_commits"] >= 5), approved_before=sum(1 for r in rr if r["approved_before"]),
@@ -341,7 +349,7 @@ def main():
     label = f"{s_local:%b} {s_local.day} to {u_local:%b} {u_local.day}, {u_local.year}"
     out = dict(window=dict(since=raw["since"], until=raw["until"], tz=str(TZ), label=label), kpis=kpis, repos=repos, size=size,
                subagents=subagents, daily=daily, hours=hours, findings=findings,
-               top_prs=[dict(pr=r["key"].split("/")[-1], url=r["url"], title=r["title"], cost=r["cost"], lines=r["additions"],
+               top_prs=[dict(pr=r["key"].split("/")[-1], url=r["url"], title=r["title"], cost=r["cost"], lines=r["additions"], first_prompt_to_pr_h=r["first_prompt_to_pr_h"],
                              fix_commits=r["fix_commits"], merge_h=r["merge_h"], prompts=r["prompts"]) for r in top_prs],
                top_sessions=[dict(title=x["title"], cost=x["cost"], sub_cost=x["sub_cost"], prs=x["prs"], prompts=x["prompts"],
                                   checkins=x["checkins"], subagents=x["subagents"], compactions=x["compactions"]) for x in top_sessions],
